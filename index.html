@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>海安消防 - 行動報價系統</title>
+
+    <link rel="manifest" href="manifest.json">
+
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="海安報價">
+    <link rel="apple-touch-icon" href="icon-192.png">
+
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js')
+            .then(reg => console.log('Service Worker 註冊成功！', reg.scope))
+            .catch(err => console.log('Service Worker 註冊失敗：', err));
+        });
+      }
+    </script>
+    <style>
+        :root {
+            --ha-blue: #3498db;
+            --ha-dark-blue: #2980b9;
+            --ha-bg: #f0f7ff;
+            --border-color: #bdc3c7;
+        }
+
+        body { 
+            font-family: "Microsoft JhengHei", sans-serif;
+            background-color: #e0eaf3; 
+            padding: 20px 10px 80px 10px; 
+            margin: 0;
+            -webkit-text-size-adjust: 100%; /* 防止 iOS 旋轉時字體變形 */
+        }
+
+        .page { 
+            width: 210mm; 
+            min-height: 297mm; 
+            padding: 15mm 20mm; 
+            margin: auto; 
+            background: white; 
+            box-shadow: 0 0 15px rgba(0,0,0,0.2); 
+            display: flex; flex-direction: column; box-sizing: border-box;
+        }
+
+        /* ----------------------------------------------------
+           手機版響應式樣式 (iPhone 等行動裝置)
+           ---------------------------------------------------- */
+        @media screen and (max-width: 850px) {
+            body { 
+                /* 底部加上 env(safe-area-inset-bottom) 避開 iPhone 底部的黑線 */
+                padding: 10px 0 calc(80px + env(safe-area-inset-bottom)) 0; 
+            }
+            
+            .page { width: 100%; min-height: auto; padding: 15px; box-shadow: none; }
+            .header { flex-direction: column; align-items: center; text-align: center; }
+            .logo-box { margin-bottom: 15px; }
+            .company-contact-list { text-align: center; font-size: 14px; }
+            .info-grid { grid-template-columns: 1fr; gap: 10px; }
+            
+            /* 讓表格可以左右滑動，不被擠壓 */
+            .table-responsive { width: 100%; overflow-x: auto; margin-bottom: 15px; border: 1px solid #eee; }
+            table { min-width: 700px; }
+
+            /* 【關鍵修復】防止 iPhone 點擊輸入框時自動放大 */
+            input, select, textarea, .input-cell { font-size: 16px !important; }
+
+            /* 手機底部工具列 */
+            .toolbar {
+                left: 0; top: auto; bottom: 0; width: 100%;
+                flex-direction: row; justify-content: space-around;
+                background: rgba(255, 255, 255, 0.95);
+                /* 避開 iPhone 底部黑線 */
+                padding: 10px 10px calc(10px + env(safe-area-inset-bottom)) 10px;
+                box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+                box-sizing: border-box;
+            }
+            .btn { flex: 1; margin: 0 5px; padding: 12px 0; font-size: 15px; }
+
+            .signature-section { grid-template-columns: 1fr; gap: 30px; margin-top: 30px; }
+            .sign-box { width: 100%; }
+        }
+
+        /* --- 共用與電腦版樣式 --- */
+        .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid var(--ha-blue); padding-bottom: 15px; }
+        .logo-box { width: 180px; }
+        .logo-box img { max-width: 100%; height: auto; }
+        .company-contact-list { text-align: right; font-size: 13px; line-height: 1.6; color: #444; }
+        .company-name { font-size: 24px; font-weight: bold; color: var(--ha-dark-blue); margin-bottom: 5px; }
+        .main-title { text-align: center; font-size: 30px; font-weight: bold; margin: 25px 0; letter-spacing: 12px; color: var(--ha-dark-blue); text-decoration: underline; }
+
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 20px; font-size: 14px; }
+        .info-row { display: flex; margin-bottom: 6px; border-bottom: 1px solid #eee; }
+        .info-label { font-weight: bold; min-width: 90px; color: var(--ha-dark-blue); display: flex; align-items: center; }
+        input { border: none; width: 100%; outline: none; padding: 4px; background: transparent; font-family: inherit; }
+
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 5px; }
+        th { background-color: var(--ha-blue); color: white; border: 1px solid var(--border-color); padding: 10px; font-size: 14px; white-space: nowrap; }
+        td { border: 1px solid var(--border-color); padding: 8px; vertical-align: middle; font-size: 14px; }
+        
+        .col-idx   { width: 40px; text-align: center; }
+        .col-item  { width: 30%; } 
+        .col-qty   { width: 50px; text-align: center; } 
+        .col-unit  { width: 50px; text-align: center; } 
+        .col-price { width: 70px; text-align: right; }  
+        .col-sub   { width: 70px; text-align: right; }  
+        .col-note  { width: 25%; } 
+        .col-del   { width: 30px; border: none !important; background: white; text-align: center; }
+        
+        .input-cell { width: 100%; border: none; outline: none; background: transparent; font-family: inherit; }
+        .num-center { text-align: center; }
+        .num-right { text-align: right; }
+        textarea { width: 100%; border: none; resize: none; font-family: inherit; outline: none; background: transparent; }
+
+        select.unit-select, select.term-select, select.item-select { 
+            width: 100%; border: none; background: transparent; 
+            font-family: inherit; cursor: pointer; padding: 4px;
+        }
+        select.unit-select { border: 1px solid #ddd; border-radius: 4px; text-align: center; }
+
+        .summary-wrapper { display: flex; justify-content: flex-end; margin-top: 15px; }
+        .summary-table { width: 260px; }
+        .summary-table td { border: none; border-bottom: 1px solid #f0f0f0; padding: 4px; text-align: right; }
+        .total-row { font-size: 18px; font-weight: bold; color: #e74c3c; border-bottom: 2px solid var(--ha-dark-blue) !important; }
+        .big-amount-box { border: 2px solid var(--ha-blue); padding: 12px; margin-top: 15px; font-weight: bold; background: var(--ha-bg); color: var(--ha-dark-blue); }
+
+        .terms-container { margin-top: 30px; flex-grow: 1; }
+        .section-title { font-weight: bold; color: var(--ha-dark-blue); border-left: 5px solid var(--ha-blue); padding-left: 10px; margin-bottom: 10px; }
+        .term-row { display: flex; border: 1px solid var(--border-color); border-top: none; }
+        .term-row:first-child { border-top: 1px solid var(--border-color); }
+        .term-idx { width: 40px; background: var(--ha-bg); display: flex; align-items: center; justify-content: center; border-right: 1px solid var(--border-color); font-weight: bold; }
+        .term-content { flex: 1; padding: 5px; }
+        .term-del-cell { display: flex; align-items: center; justify-content: center; width: 30px; }
+
+        .signature-section { margin-top: 60px; display: grid; grid-template-columns: 1fr 1fr; gap: 80px; padding-bottom: 20px; }
+        .sign-box { position: relative; border-bottom: 1.5px solid #333; height: 90px; display: flex; align-items: flex-end; justify-content: center; }
+        .stamp-img { position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%); height: 100px; z-index: 10; pointer-events: none; }
+        .sign-text { text-align: center; margin-top: 10px; font-weight: bold; font-size: 14px; }
+
+        .toolbar { position: fixed; left: 20px; top: 20px; display: flex; flex-direction: column; gap: 12px; z-index: 100; }
+        .btn { 
+            padding: 10px 15px; border: none; border-radius: 6px; color: white; 
+            font-weight: bold; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.1); 
+            -webkit-appearance: none; /* 防止 iOS 預設按鈕樣式 */
+        }
+        .btn-add-item { background: var(--ha-dark-blue); }
+        .btn-add-term { background: #5dade2; }
+        .btn-print { background: #27ae60; }
+        .btn-del { color: #e74c3c; background: none; border: none; cursor: pointer; font-weight: bold; font-size: 16px; box-shadow: none; padding: 0; }
+
+        /* 列印格式修復 */
+        @media print {
+            @page { size: A4; margin: 0; }
+            body { background: white; padding: 0; }
+            .toolbar, .btn-del, .col-del, .term-del-cell { display: none !important; }
+            .page { width: 100%; margin: 0; padding: 10mm 15mm; box-shadow: none; border: none; }
+            .table-responsive { overflow: visible; border: none; }
+            table { min-width: auto; width: 100%; }
+            select { -webkit-appearance: none; -moz-appearance: none; appearance: none; border: none; }
+            .header { flex-direction: row; text-align: left; }
+            .company-contact-list { text-align: right; }
+            .info-grid { grid-template-columns: 1fr 1fr; }
+            .signature-section { grid-template-columns: 1fr 1fr; margin-top: 60px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="toolbar">
+    <button class="btn btn-add-item" onclick="addItem()">+ 項目</button>
+    <button class="btn btn-add-term" onclick="addTerm()">+ 條款</button>
+    <button class="btn btn-print" onclick="window.print()">列印</button>
+</div>
+
+<div class="page">
+    <div class="header">
+        <div class="logo-box">
+            <img src="logo.png" alt="海安消防 LOGO" onerror="this.src='https://via.placeholder.com/180x60?text=HAI+AN+FIRE'">
+        </div>
+        <div class="company-contact-list">
+            <div class="company-name">海安消防安全設備有限公司</div>
+            <span>地址：基隆市中山區中和路168巷3弄1號3樓</span><br>
+            <span>電話：(02)7752-2565</span><br>
+            <span>傳真：(02)7752-2565</span><br>
+            <span>經辦人：黃一柏 0915-885-015</span>
+            <div class="info-row"><span class="info-label">報價日期：</span><input type="date" id="qDate"></div>
+            <div class="info-row"><span class="info-label">有效日期：</span><input type="date" id="vDate"></div>
+        </div>
+    </div>
+
+    <div class="main-title">報 價 單</div>
+
+    <div class="info-grid">
+        <div>
+            <div class="info-row"><span class="info-label">客戶名稱：</span><input type="text" placeholder="請輸入客戶名稱"></div>
+            <div class="info-row"><span class="info-label">客戶地址：</span><input type="text" placeholder="請輸入客戶地址"></div>
+            <div class="info-row"><span class="info-label">電話號碼：</span><input type="text" placeholder="請輸入電話號碼"></div>
+        </div>
+        <div>
+            <div class="info-row"><span class="info-label">工程名稱：</span><input type="text" placeholder="請輸入工程名稱"></div>
+            <div class="info-row"><span class="info-label">工程地點：</span><input type="text" placeholder="請輸入施工地點"></div>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th class="col-idx">項次</th>
+                    <th class="col-item">項目</th>
+                    <th class="col-qty">數量</th>
+                    <th class="col-unit">單位</th>
+                    <th class="col-price">單價</th>
+                    <th class="col-sub">小計</th>
+                    <th class="col-note">備註</th>
+                    <th class="col-del"></th>
+                </tr>
+            </thead>
+            <tbody id="itemBody">
+                </tbody>
+        </table>
+    </div>
+
+    <div class="summary-wrapper">
+        <table class="summary-table">
+            <tr><td>銷售合計：</td><td>$<span id="total_sub">0</span></td></tr>
+            <tr><td>營業稅 (5%)：</td><td>$<span id="total_tax">0</span></td></tr>
+            <tr class="total-row"><td>報價總計：</td><td>$<span id="total_grand">0</span></td></tr>
+        </table>
+    </div>
+
+    <div class="big-amount-box">
+        總價金額大寫：<span id="chineseAmount">零元整</span>
+    </div>
+
+    <div class="terms-container">
+        <div class="section-title">條款及細則 (Terms & Conditions)</div>
+        <div id="termsBody">
+            </div>
+    </div>
+
+    <div class="signature-section">
+        <div>
+            <div class="sign-box">
+                <img src="報價章.png" class="stamp-img" alt="公司章" onerror="this.style.display='none'">
+            </div>
+            <div class="sign-text">海安消防安全設備有限公司 (簽章)</div>
+        </div>
+        <div>
+            <div class="sign-box"></div>
+            <div class="sign-text">客 戶 簽 署 (請回傳)</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function formatDate(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    }
+    const today = new Date();
+    document.getElementById('qDate').value = formatDate(today);
+    
+    const expiry = new Date();
+    expiry.setDate(today.getDate() + 7);
+    document.getElementById('vDate').value = formatDate(expiry);
+
+    const unitHTML = `<option value="式">式</option><option value="具">具</option><option value="台">台</option><option value="組">組</option><option value="只">只</option><option value="盒">盒</option><option value="支">支</option>`;
+
+    const itemOptionsList = [
+        "消防檢修申報", "消防定期檢測保養(季)", "滅火器放置盒",
+        "20P乾粉滅火器", "10P乾粉滅火器", "住宅用火災警報器更換",
+        "緊急照明燈", "避難方向燈", "出口標示燈", "偵煙探測器",
+        "差動探測器", "定温探測器", "火警受信總機", "廣播主機", "揚聲器"
+    ];
+
+    const itemSelectHTML = `
+        <option value="" disabled selected>請選擇...</option>
+        ${itemOptionsList.map(opt => `<option value="${opt}">${opt}</option>`).join('')}
+        <option value="custom" style="color:#e74c3c;">✏️ 其他 (自行輸入)...</option>
+    `;
+
+    const termOptions = [
+        "現場缺失另行報價。", "緊急叫修為立急性之狀態，修繕費用另計。", "報價不含租賃高架作業車費用。",
+        "檢測需進入客房內，尚請協助安排協調現場人員。", "聲響動態測試，業主須協調其他部門配合。",
+        "經業主簽章回傳,再進場施作。", "憑發票、受理單、檢修申報書請款，月結30日。", "本報價單7日內有效。",
+        "簽名視同合約付款依據。", "完工後請款。"
+    ];
+    const termSelectHTML = termOptions.map(opt => `<option value="${opt}">${opt}</option>`).join('');
+
+    function handleItemChange(selectElem) {
+        if (selectElem.value === "custom") {
+            selectElem.style.display = "none";
+            const inputElem = selectElem.nextElementSibling;
+            inputElem.style.display = "block";
+            inputElem.focus();
+        }
+    }
+
+    function addItem() {
+        const tbody = document.getElementById('itemBody');
+        const count = tbody.rows.length + 1;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td class="col-idx"><input type="text" class="input-cell num-center" value="${count}"></td>
+            <td class="col-item">
+                <select class="input-cell item-select" style="font-weight:bold; color:var(--ha-dark-blue);" onchange="handleItemChange(this)">
+                    ${itemSelectHTML}
+                </select>
+                <input type="text" class="input-cell item-custom-input" style="display:none; font-weight:bold; color:var(--ha-dark-blue);" placeholder="請輸入項目名稱...">
+            </td>
+            <td class="col-qty"><input type="number" class="input-cell num-center qty" value="1" oninput="calculate()"></td>
+            <td class="col-unit"><select class="unit-select">${unitHTML}</select></td>
+            <td class="col-price"><input type="number" class="input-cell num-right price" value="0" oninput="calculate()"></td>
+            <td class="col-sub">$<span class="subtotal">0</span></td>
+            <td class="col-note"><textarea rows="1" placeholder="備註..."></textarea></td>
+            <td class="col-del"><button class="btn-del" onclick="this.parentElement.parentElement.remove();calculate()">✕</button></td>
+        `;
+        tbody.appendChild(tr);
+    }
+
+    function addTerm(defaultVal = null) {
+        const container = document.getElementById('termsBody');
+        const count = container.children.length + 1;
+        const div = document.createElement('div');
+        div.className = 'term-row';
+        div.innerHTML = `
+            <div class="term-idx">${count}</div>
+            <div class="term-content">
+                <select class="input-cell term-select">${termSelectHTML}</select>
+            </div>
+            <div class="term-del-cell"><button class="btn-del" onclick="this.parentElement.parentElement.remove();reorderTerms()">✕</button></div>
+        `;
+        container.appendChild(div);
+        if (defaultVal) div.querySelector('select').value = defaultVal;
+    }
+
+    function reorderTerms() {
+        document.querySelectorAll('.term-idx').forEach((el, i) => el.innerText = i + 1);
+    }
+
+    function calculate() {
+        let sub = 0;
+        document.querySelectorAll('#itemBody tr').forEach(row => {
+            const q = parseFloat(row.querySelector('.qty').value) || 0;
+            const p = parseFloat(row.querySelector('.price').value) || 0;
+            const total = q * p;
+            row.querySelector('.subtotal').innerText = total.toLocaleString();
+            sub += total;
+        });
+        const tax = Math.round(sub * 0.05);
+        const grand = sub + tax;
+        document.getElementById('total_sub').innerText = sub.toLocaleString();
+        document.getElementById('total_tax').innerText = tax.toLocaleString();
+        document.getElementById('total_grand').innerText = grand.toLocaleString();
+        document.getElementById('chineseAmount').innerText = numberToChinese(grand);
+    }
+
+    function numberToChinese(n) {
+        if (n === 0) return "零元整";
+        const digit = ['零', '壹', '貳', '參', '肆', '伍', '陸', '柒', '捌', '玖'];
+        const unit = [['元', '萬', '億'], ['', '拾', '佰', '仟']];
+        let s = '';
+        for (let i = 0; i < unit[0].length && n > 0; i++) {
+            let p = '';
+            for (let j = 0; j < unit[1].length && n > 0; j++) {
+                p = digit[n % 10] + unit[1][j] + p;
+                n = Math.floor(n / 10);
+            }
+            s = p.replace(/(零.)*零$/, '').replace(/^$/, '零') + unit[0][i] + s;
+        }
+        return s.replace(/(零.)*零元/, '元').replace(/(零.)+/g, '零').replace(/^元/, '零元') + '整';
+    }
+
+    window.onload = function() {
+        addItem(); 
+        addTerm("現場缺失另行報價。");
+    }
+</script>
+
+</body>
+</html>
