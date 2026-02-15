@@ -6,7 +6,6 @@
     <title>海安消防 - 行動報價系統</title>
 
     <link rel="manifest" href="manifest.json">
-
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="海安報價">
@@ -21,6 +20,7 @@
         });
       }
     </script>
+
     <style>
         :root {
             --ha-blue: #3498db;
@@ -34,7 +34,7 @@
             background-color: #e0eaf3; 
             padding: 20px 10px 80px 10px; 
             margin: 0;
-            -webkit-text-size-adjust: 100%; /* 防止 iOS 旋轉時字體變形 */
+            -webkit-text-size-adjust: 100%;
         }
 
         .page { 
@@ -52,34 +52,34 @@
            ---------------------------------------------------- */
         @media screen and (max-width: 850px) {
             body { 
-                /* 底部加上 env(safe-area-inset-bottom) 避開 iPhone 底部的黑線 */
-                padding: 10px 0 calc(80px + env(safe-area-inset-bottom)) 0; 
+                /* 移除原本預留給底部按鈕的巨大空白，改為正常邊距 */
+                padding: 10px; 
             }
             
+            /* 【關鍵修改】將工具列取消固定，改放在畫面最上方自然滑動 */
+            .toolbar {
+                position: relative !important; 
+                top: 0 !important; left: 0 !important; 
+                width: 100% !important;
+                flex-direction: row !important; 
+                justify-content: space-between;
+                background: transparent !important;
+                padding: 0 0 15px 0 !important;
+                box-shadow: none !important;
+                margin-bottom: 5px;
+            }
+            .btn { flex: 1; margin: 0 5px; padding: 12px 0; font-size: 15px; }
+
             .page { width: 100%; min-height: auto; padding: 15px; box-shadow: none; }
             .header { flex-direction: column; align-items: center; text-align: center; }
             .logo-box { margin-bottom: 15px; }
             .company-contact-list { text-align: center; font-size: 14px; }
             .info-grid { grid-template-columns: 1fr; gap: 10px; }
             
-            /* 讓表格可以左右滑動，不被擠壓 */
             .table-responsive { width: 100%; overflow-x: auto; margin-bottom: 15px; border: 1px solid #eee; }
             table { min-width: 700px; }
 
-            /* 【關鍵修復】防止 iPhone 點擊輸入框時自動放大 */
             input, select, textarea, .input-cell { font-size: 16px !important; }
-
-            /* 手機底部工具列 */
-            .toolbar {
-                left: 0; top: auto; bottom: 0; width: 100%;
-                flex-direction: row; justify-content: space-around;
-                background: rgba(255, 255, 255, 0.95);
-                /* 避開 iPhone 底部黑線 */
-                padding: 10px 10px calc(10px + env(safe-area-inset-bottom)) 10px;
-                box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
-                box-sizing: border-box;
-            }
-            .btn { flex: 1; margin: 0 5px; padding: 12px 0; font-size: 15px; }
 
             .signature-section { grid-template-columns: 1fr; gap: 30px; margin-top: 30px; }
             .sign-box { width: 100%; }
@@ -141,11 +141,12 @@
         .stamp-img { position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%); height: 100px; z-index: 10; pointer-events: none; }
         .sign-text { text-align: center; margin-top: 10px; font-weight: bold; font-size: 14px; }
 
+        /* 電腦版的左側浮動按鈕 */
         .toolbar { position: fixed; left: 20px; top: 20px; display: flex; flex-direction: column; gap: 12px; z-index: 100; }
         .btn { 
             padding: 10px 15px; border: none; border-radius: 6px; color: white; 
             font-weight: bold; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.1); 
-            -webkit-appearance: none; /* 防止 iOS 預設按鈕樣式 */
+            -webkit-appearance: none;
         }
         .btn-add-item { background: var(--ha-dark-blue); }
         .btn-add-term { background: #5dade2; }
