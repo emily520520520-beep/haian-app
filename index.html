@@ -272,10 +272,12 @@
     expiry.setDate(today.getDate() + 7);
     document.getElementById('vDate').value = formatDate(expiry);
 
-    const unitHTML = `<option value="式">式</option><option value="具">具</option><option value="台">台</option><option value="組">組</option><option value="只">只</option><option value="盒">盒</option><option value="支">支</option>`;
+    const unitHTML = `<option value=" ">無</option><option value="式">式</option><option value="具">具</option><option value="台">台</option><option value="組">組</option><option value="只">只</option><option value="盒">盒</option><option value="支">支</option>`;
 
     const itemOptionsList = [
-        "消防檢修申報", "消防定期檢測保養(季)", "滅火器放置盒",
+        "以下空白", "消防檢修申報", "現場檢測",
+        "申報簽證", "圖面彙整", "配合複查",
+        "消防定期檢測保養(季)", "滅火器放置盒",
         "20P乾粉滅火器", "10P乾粉滅火器", "住宅用火災警報器更換",
         "緊急照明燈", "避難方向燈", "出口標示燈", "偵煙探測器",
         "差動探測器", "定温探測器", "火警受信總機", "廣播主機", "揚聲器"
